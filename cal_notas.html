@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Calculadora de notas</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<h1>Sistema de registro y procesamiento de calificaciones</h1>
+
+<div class="caja">
+  <h3>1. Cantidad de aprendices</h3>
+  Cuantos aprendices va a registrar:<br>
+  <input type="number" id="cantidad" min="1" value="3"><br>
+  <button class="esquina" onclick="generar()">Generar</button>
+  <p id="mensaje1"></p>
+</div>
+
+<div class="caja">
+  <h3>2. Registrar notas (de 0 a 100)</h3>
+  <table class="notas">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Nombre del aprendiz</th>
+        <th>Nota 1</th>
+        <th>Nota 2</th>
+        <th>Nota 3</th>
+      </tr>
+    </thead>
+    <tbody id="tablaNotas">
+      <tr><td colspan="5">Primero escriba la cantidad y de clic en Generar</td></tr>
+    </tbody>
+  </table>
+  <button class="esquina" onclick="calcular()">Calcular</button>
+  <p id="mensaje2"></p>
+</div>
+
+<div class="caja">
+  <h3>3. Resultados</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>Aprendiz</th>
+        <th>Promedio</th>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody id="tablaResultados"></tbody>
+  </table>
+  <p id="resumen"></p>
+</div>
+
+<div class="caja">
+  <h3>Pruebas</h3>
+  <button class="esquina" onclick="pruebas()">Hacer pruebas</button>
+  <p id="resultadoPruebas"></p>
+</div>
+
+<script>
+// nota minima para aprobar
+var NOTA_MINIMA = 70;
+
+// arreglos donde se guardan los datos
+var nombres = [];
+var promedios = [];
+var estados = [];
+
+function calcularPromedio(n1, n2, n3) {
+  return (n1 + n2 + n3) / 3;
+}
+
+function obtenerEstado(promedio) {
+  if (promedio >= NOTA_MINIMA) {
+    return "Aprobado";
+  } else {
+    return "No aprobado";
+  }
+}
+
+function notaValida(nota) {
+  return !isNaN(nota) && nota >= 0 && nota <= 100;
+}
+
+function generar() {
+  var cantidad = parseInt(document.getElementById("cantidad").value);
+  if (isNaN(cantidad) || cantidad < 1) {
+    document.getElementById("mensaje1").innerHTML = "La cantidad debe ser mayor que 0";
+    return;
+  }
+  var filas = "";
+  for (var i = 0; i < cantidad; i++) {
+    filas += "<tr><td>" + (i + 1) + "</td>" +
+      "<td><input type='text' id='nombre" + i + "' style='width:180px'></td>" +
+      "<td><input type='number' id='notaA" + i + "'></td>" +
+      "<td><input type='number' id='notaB" + i + "'></td>" +
+      "<td><input type='number' id='notaC" + i + "'></td></tr>";
+  }
+  document.getElementById("tablaNotas").innerHTML = filas;
+  document.getElementById("mensaje1").innerHTML = "Se generaron " + cantidad + " filas";
+  document.getElementById("tablaResultados").innerHTML = "";
+  document.getElementById("resumen").innerHTML = "";
+}
+
+function procesar(listaNombres, listaNotas) {
+  nombres = [];
+  promedios = [];
+  estados = [];
+  var suma = 0;
+  var aprobados = 0;
+
+  for (var i = 0; i < listaNombres.length; i++) {
+    var n1 = listaNotas[i][0];
+    var n2 = listaNotas[i][1];
+    var n3 = listaNotas[i][2];
+    if (listaNombres[i] == "") {
+      return "Falta el nombre del aprendiz " + (i + 1);
+    }
+    if (!notaValida(n1) || !notaValida(n2) || !notaValida(n3)) {
+      return "Las notas de " + listaNombres[i] + " deben estar entre 0 y 100";
+    }
+    var promedio = calcularPromedio(n1, n2, n3);
+    nombres.push(listaNombres[i]);
+    promedios.push(promedio);
+    estados.push(obtenerEstado(promedio));
+    suma = suma + promedio;
+    if (promedio >= NOTA_MINIMA) {
+      aprobados++;
+    }
+  }
+  var general = suma / listaNombres.length;
+  return "ok|" + general.toFixed(2) + "|" + aprobados;
+}
+
+function calcular() {
+  var cantidad = document.getElementById("tablaNotas").getElementsByTagName("tr").length;
+  if (document.getElementById("nombre0") == null) {
+    document.getElementById("mensaje2").innerHTML = "Primero genere la tabla";
+    return;
+  }
+  var listaNombres = [];
+  var listaNotas = [];
+  for (var i = 0; i < cantidad; i++) {
+    listaNombres.push(document.getElementById("nombre" + i).value);
+    listaNotas.push([
+      parseFloat(document.getElementById("notaA" + i).value),
+      parseFloat(document.getElementById("notaB" + i).value),
+      parseFloat(document.getElementById("notaC" + i).value)
+    ]);
+  }
+
+  var respuesta = procesar(listaNombres, listaNotas);
+  if (respuesta.indexOf("ok") != 0) {
+    document.getElementById("mensaje2").innerHTML = respuesta;
+    return;
+  }
+  document.getElementById("mensaje2").innerHTML = "Calculo realizado";
+  var partes = respuesta.split("|");
+  mostrarResultados(partes[1], partes[2]);
+}
+
+function mostrarResultados(general, aprobados) {
+  var filas = "";
+  for (var i = 0; i < nombres.length; i++) {
+    var clase = estados[i] == "Aprobado" ? "aprobado" : "reprobado";
+    filas += "<tr><td>" + nombres[i] + "</td><td>" + promedios[i].toFixed(2) + "</td><td class='" + clase + "'>" + estados[i] + "</td></tr>";
+  }
+  document.getElementById("tablaResultados").innerHTML = filas;
+  document.getElementById("resumen").innerHTML =
+    "Aprendices procesados: " + nombres.length + "<br>" +
+    "Aprobados: " + aprobados + " - No aprobados: " + (nombres.length - aprobados) + "<br>" +
+    "Promedio general del grupo: " + general;
+}
+
+// pruebas de escritorio
+function pruebas() {
+  var texto = "";
+
+  // prueba 1: aprendiz que aprueba
+  var p1 = calcularPromedio(80, 75, 90);
+  if (p1.toFixed(2) == "81.67" && obtenerEstado(p1) == "Aprobado") {
+    texto += "Prueba 1 (aprueba): bien, promedio 81.67 y queda Aprobado<br>";
+  } else {
+    texto += "Prueba 1: fallo<br>";
+  }
+
+  // prueba 2: aprendiz que no aprueba
+  var p2 = calcularPromedio(60, 65, 50);
+  if (p2.toFixed(2) == "58.33" && obtenerEstado(p2) == "No aprobado") {
+    texto += "Prueba 2 (no aprueba): bien, promedio 58.33 y queda No aprobado<br>";
+  } else {
+    texto += "Prueba 2: fallo<br>";
+  }
+
+  // prueba 3: justo en el limite
+  var p3 = calcularPromedio(70, 70, 70);
+  if (obtenerEstado(p3) == "Aprobado") {
+    texto += "Prueba 3 (limite 70): bien, con 70 exacto queda Aprobado<br>";
+  } else {
+    texto += "Prueba 3: fallo<br>";
+  }
+
+  // prueba 4: nota fuera de rango
+  var r4 = procesar(["Luis"], [[120, 80, 90]]);
+  if (r4 == "Las notas de Luis deben estar entre 0 y 100") {
+    texto += "Prueba 4 (nota invalida): bien, no deja notas mayores a 100<br>";
+  } else {
+    texto += "Prueba 4: fallo<br>";
+  }
+
+  // prueba 5: promedio del grupo
+  var r5 = procesar(["Ana", "Pedro", "Sofia"], [[80, 75, 90], [60, 65, 50], [70, 70, 70]]);
+  if (r5 == "ok|70.00|2") {
+    texto += "Prueba 5 (grupo): bien, promedio general 70.00 y 2 aprobados";
+  } else {
+    texto += "Prueba 5: fallo";
+  }
+
+  document.getElementById("resultadoPruebas").innerHTML = texto;
+}
+</script>
+
+</body>
+</html>
